@@ -230,6 +230,7 @@ Outside screensaver mode, adjust the animation without restarting it:
 | `A` / `←` / `[` | Decrease density (fewer streams) |
 | `t` | Cycle through color themes |
 | `r` | Toggle rainbow mode |
+| `f` | Follow the desktop accent (re-read from `~/.config/kdeglobals` when the theme changes); `f`, `t` or `r` again leaves it |
 | `j` | Join / leave the video wall |
 | `l` | Layout mode (in the wall): arrows move this tile |
 | `<` `>` / `{` `}` | Wall seam gap: narrower / wider, horizontal / vertical |

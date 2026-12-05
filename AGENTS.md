@@ -338,7 +338,7 @@ host. O painel ganha uma linha (`App.wall_info`) com J/L e o gap.
   atraso de reaparecimento; `speed` controla a velocidade-base de cada
   coluna, que recebe variação aleatória.
 - Fora do modo protetor de tela, `W`/`S` e `A`/`D` (ou as setas, `+`/`-` e
-  `[`/`]`) ajustam velocidade e densidade; `t` alterna temas, `r` alterna
+  `[`/`]`) ajustam velocidade e densidade; `t` alterna temas, `f` segue o accent do desktop (`core/accent.py`), `r` alterna
   arco-íris, `m` alterna os visualizadores e `h` mostra o painel. `p` alterna
   sua visibilidade.
 - Um modo nunca chama `curses` diretamente nem acessa `app.stdscr` — passe

@@ -12,8 +12,10 @@ import time
 
 from modes import MODE_CLASSES, MODE_ORDER
 
+from . import accent as accent_source
 from . import color as color_engine
-from .palette import COLOR_PALETTE, NUM_SHADES, RAINBOW_SEQUENCE, contrast_rgb, theme_gradient_stops
+from .palette import (COLOR_PALETTE, NUM_SHADES, RAINBOW_SEQUENCE, accent_contrast_rgb,
+                      accent_gradient_stops, contrast_rgb, theme_gradient_stops)
 from .screen import Screen
 
 
@@ -34,6 +36,11 @@ class App:
         self.density = density
         self.screensaver = screensaver
         self.rainbow = rainbow
+        # F key: draw with the desktop accent instead of a named theme and
+        # re-read it when the theme changes. None = off; otherwise the
+        # current accent (r, g, b).
+        self.follow_accent = None
+        self._accent_mtime = None
         self.frame_count = 0
         # Set by the J key: join the video wall (when standalone) or leave it
         # (when hosting) — run()/the host loop stop and the session decides.
@@ -119,8 +126,10 @@ class App:
         layer always matches the active palette. Used by Rain's ghost
         layer and Pulse's gradient wash (see modes/rain.py, modes/pulse.py).
         """
-        theme_name = self._resolve_theme(column_x)
-        stops = theme_gradient_stops(theme_name)
+        if self.follow_accent:
+            stops = accent_gradient_stops(self.follow_accent)
+        else:
+            stops = theme_gradient_stops(self._resolve_theme(column_x))
         return color_engine.gradient(stops, t)
 
     def get_color(self, brightness: int, column_x: int = 0):
@@ -142,7 +151,10 @@ class App:
 
     def get_contrast_color(self):
         """Complementary fill color for the network mode's face texture."""
-        rgb = contrast_rgb(self.color_name)
+        if self.follow_accent:
+            rgb = accent_contrast_rgb(self.follow_accent)
+        else:
+            rgb = contrast_rgb(self.color_name)
         return (color_engine.dim(rgb, 0.6), False, False)
 
     # --- live controls ---------------------------------------------------
@@ -171,6 +183,8 @@ class App:
         x = self.width - panel_width - 1
         y = self.height - panel_height - 1
         theme = 'RAINBOW' if self.rainbow else self.color_name.upper()
+        if self.follow_accent:
+            theme = 'FOLLOW'
 
         def panel_row(content: str) -> str:
             return '| ' + content[:39].ljust(39) + ' |'
@@ -181,11 +195,11 @@ class App:
         # Inside the wall, J/L/gap live on their own panel row (wall_info).
         wall_hint = '' if self.wall_info else '  J wall'
         if self.active_mode == 'network':
-            context_row = ',/. net:{0:.1f}x{1}  M/T/R/P'.format(network_tempo, wall_hint)
+            context_row = ',/. net:{0:.1f}x{1}  M/T/R/F/P'.format(network_tempo, wall_hint)
         elif self.active_mode == 'pulse':
-            context_row = ',/. thickness:{0:.1f}x{1}  M/T/R/P'.format(pulse_thickness, wall_hint)
+            context_row = ',/. thickness:{0:.1f}x{1}  M/T/R/F/P'.format(pulse_thickness, wall_hint)
         else:
-            context_row = 'M mode  T theme  R rainbow{0}'.format(wall_hint)
+            context_row = 'M mode T theme R rain F follow{0}'.format(wall_hint)
 
         rows = [
             '+' + ('-' * (panel_width - 2)) + '+',
@@ -242,8 +256,38 @@ class App:
         """Set a pulse-only ring-thickness multiplier."""
         self.modes['pulse'].change_thickness(amount, self)
 
+    def toggle_follow(self):
+        """F: follow the desktop accent, or go back to the named theme."""
+        if self.follow_accent:
+            self.follow_accent = None
+            self.show_status('Theme: {0}'.format(self.color_name))
+            return
+        accent = accent_source.read_accent()
+        if accent is None:
+            self.show_status('Follow: accent not found')
+            return
+        self.follow_accent = accent
+        self._accent_mtime = accent_source.mtime()
+        self.rainbow = False
+        self.show_status('Follow accent #{0:02x}{1:02x}{2:02x}'.format(*accent))
+
+    def _refresh_follow(self):
+        """Pick up a theme change: re-read the accent when the file moved.
+        Checked twice a second, not every frame."""
+        if not self.follow_accent or self.frame_count % 15:
+            return
+        stamp = accent_source.mtime()
+        if stamp == self._accent_mtime:
+            return
+        self._accent_mtime = stamp
+        accent = accent_source.read_accent()
+        if accent and accent != self.follow_accent:
+            self.follow_accent = accent
+            self.show_status('Accent #{0:02x}{1:02x}{2:02x}'.format(*accent))
+
     def cycle_theme(self):
-        """Cycle normal color themes and leave rainbow mode."""
+        """Cycle normal color themes and leave rainbow and follow mode."""
+        self.follow_accent = None
         themes = list(COLOR_PALETTE.keys())
         self.color_name = themes[(themes.index(self.color_name) + 1) % len(themes)]
         self.rainbow = False
@@ -297,6 +341,8 @@ class App:
                     return True
                 elif key == ord('t') or key == ord('T'):
                     self.cycle_theme()
+                elif key == ord('f') or key == ord('F'):
+                    self.toggle_follow()
                 elif key == ord('m') or key == ord('M'):
                     self.cycle_mode()
                 elif self.active_mode == 'network' and key == ord(','):
@@ -309,6 +355,8 @@ class App:
                     self.change_pulse_thickness(0.1)
                 elif key == ord('r') or key == ord('R'):
                     self.rainbow = not self.rainbow
+                    if self.rainbow:
+                        self.follow_accent = None
                     message = 'Rainbow enabled' if self.rainbow else 'Theme: {0}'.format(self.color_name)
                     self.show_status(message)
                 elif key == ord('h') or key == ord('H') or key == ord('?'):
@@ -326,6 +374,7 @@ class App:
         active visualizer, overlay the panel — without writing it anywhere.
         ``run`` flushes it to the terminal; the video wall host slices it
         per tile instead."""
+        self._refresh_follow()
         self.screen.clear()
         self.modes[self.active_mode].render(self)
         self._draw_control_panel()

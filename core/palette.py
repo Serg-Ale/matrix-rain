@@ -18,6 +18,7 @@ see core.color.ansi_fg.
 Color cube formula: 16 + (36 x r) + (6 x g) + b, where r,g,b are 0-5
 """
 
+import colorsys
 from functools import lru_cache
 
 from .color import index256_to_rgb
@@ -140,3 +141,31 @@ def theme_gradient_stops(theme_name: str):
 def contrast_rgb(theme_name: str):
     """RGB for the network mode's complementary fill color."""
     return index256_to_rgb(CONTRAST_COLORS.get(theme_name, 51))
+
+
+def _mix(a, b, amount: float):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * amount)) for i in range(3))
+
+
+def accent_gradient_stops(accent):
+    """NUM_SHADES gradient stops built from one accent color, same shape as
+    a COLOR_PALETTE theme: white head, two glows pulled toward white, the
+    accent itself, then three steps down to the same near-black tail."""
+    white, black = (255, 255, 255), (0, 0, 0)
+    return (
+        white,
+        _mix(accent, white, 0.55),
+        _mix(accent, white, 0.25),
+        accent,
+        _mix(accent, black, 0.22),
+        _mix(accent, black, 0.45),
+        _mix(accent, black, 0.68),
+        (48, 48, 48),
+    )
+
+
+def accent_contrast_rgb(accent):
+    """Network mode's complementary fill: the accent's hue rotated 180°."""
+    h, s, v = colorsys.rgb_to_hsv(*(c / 255.0 for c in accent))
+    r, g, b = colorsys.hsv_to_rgb((h + 0.5) % 1.0, s, v)
+    return (int(round(r * 255)), int(round(g * 255)), int(round(b * 255)))

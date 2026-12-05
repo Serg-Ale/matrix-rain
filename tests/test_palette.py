@@ -49,3 +49,30 @@ class ContrastRgbTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AccentTests(unittest.TestCase):
+    def test_accent_stops_shape(self):
+        stops = palette.accent_gradient_stops((110, 57, 198))
+        self.assertEqual(len(stops), palette.NUM_SHADES)
+        self.assertEqual(stops[0], (255, 255, 255))
+        self.assertEqual(stops[3], (110, 57, 198))
+
+    def test_contrast_is_hue_opposite(self):
+        self.assertEqual(palette.accent_contrast_rgb((255, 0, 0)), (0, 255, 255))
+
+
+class ReadAccentTests(unittest.TestCase):
+    def test_reads_window_decoration_focus(self):
+        import tempfile
+        from core import accent
+        with tempfile.NamedTemporaryFile('w', suffix='.ini', delete=False) as f:
+            f.write('[Colors:Window]\nDecorationFocus=110,57,198\n[General]\nfixed=Mono,10%\n')
+        try:
+            self.assertEqual(accent.read_accent(f.name), (110, 57, 198))
+        finally:
+            os.unlink(f.name)
+
+    def test_missing_file_is_none(self):
+        from core import accent
+        self.assertIsNone(accent.read_accent('/nonexistent/kdeglobals'))
