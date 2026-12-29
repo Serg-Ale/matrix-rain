@@ -15,6 +15,7 @@ App.add_char/App.add_background/App.get_color instead (see modes/base.py).
 import sys
 import unicodedata
 
+from . import bloom as bloom_engine
 from . import color as color_engine
 
 _CSI = '\x1b['
@@ -69,6 +70,25 @@ class Screen:
         where no foreground character is drawn on top this frame."""
         if 0 <= y < self.height and 0 <= x < self.width:
             self._bg[y][x] = rgb
+
+    def apply_bloom(self, strength: float = 0.5):
+        """Light up the empty cells around bright characters.
+
+        Adds a faint tint (see core.bloom) to the background of every cell
+        that has no character this frame, on top of any fill already there.
+        Call after the modes drew and before overlays like the control panel.
+        """
+        sources = [
+            (y, x, cell[1])
+            for y, row in enumerate(self._cells)
+            for x, cell in enumerate(row)
+            if cell is not None
+        ]
+        glow = bloom_engine.compute_glow(sources, self.height, self.width, strength)
+        for (y, x), rgb in glow.items():
+            if self._cells[y][x] is None:
+                base = self._bg[y][x]
+                self._bg[y][x] = rgb if base is None else bloom_engine.add_rgb(base, rgb)
 
     def extract(self, top: int, left: int, height: int, width: int):
         """Cells inside a rectangle, in rectangle-local coordinates, as

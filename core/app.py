@@ -63,6 +63,9 @@ class App:
         # on it.
         self.truecolor = color_engine.supports_truecolor()
         self.screen = Screen(self.height, self.width)
+        # B key: glow around bright characters. True color only — see
+        # core.bloom — so it starts on exactly where it can look right.
+        self.bloom = self.truecolor
 
         # One instance per registered mode, kept alive for the whole run so
         # switching modes doesn't lose state (e.g. Rain's trails keep
@@ -359,6 +362,12 @@ class App:
                         self.follow_accent = None
                     message = 'Rainbow enabled' if self.rainbow else 'Theme: {0}'.format(self.color_name)
                     self.show_status(message)
+                elif key == ord('b') or key == ord('B'):
+                    if not self.truecolor:
+                        self.show_status('Bloom needs a true color terminal')
+                    else:
+                        self.bloom = not self.bloom
+                        self.show_status('Bloom on' if self.bloom else 'Bloom off')
                 elif key == ord('h') or key == ord('H') or key == ord('?'):
                     self.panel_visible = True
                     self.show_status('Control panel shown')
@@ -377,6 +386,8 @@ class App:
         self._refresh_follow()
         self.screen.clear()
         self.modes[self.active_mode].render(self)
+        if self.bloom and self.truecolor:
+            self.screen.apply_bloom()
         self._draw_control_panel()
 
     def run(self):

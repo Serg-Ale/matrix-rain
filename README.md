@@ -13,7 +13,8 @@ A beautiful terminal-based Matrix digital rain animation featuring authentic Jap
 - **Glowing Head Effect** - White leading character with 3-character bright glow trail
 - **11 Color Themes** - Classic and neon palettes, including Orange, Pink, Ice, and Violet (see the [gallery](#available-colors))
 - **Rainbow Mode** - Psychedelic cycling colors across columns
-- **3 Visualizer Modes** - Rain, Pulse, and Network, switchable live with `m`
+- **4 Visualizer Modes** - Rain, Pulse, Network, and Braille, switchable live with `m`
+- **Bloom** - Soft glow around the bright rain heads in true color (toggle with `b`)
 - **True Color** - 24-bit gradients where the terminal supports it, with an automatic 256-color fallback
 - **Video Wall** - Several terminals on one machine become tiles of a single screen (see [Video wall](#video-wall))
 - **Adjustable Speed** - From slow cinematic (1) to blazing fast (10)
@@ -234,7 +235,8 @@ Outside screensaver mode, adjust the animation without restarting it:
 | `j` | Join / leave the video wall |
 | `l` | Layout mode (in the wall): arrows move this tile |
 | `<` `>` / `{` `}` | Wall seam gap: narrower / wider, horizontal / vertical |
-| `m` | Cycle visualizers: Rain, Pulse, Network |
+| `m` | Cycle visualizers: Rain, Pulse, Network, Braille |
+| `b` | Toggle bloom glow (true color terminals only) |
 | `,` / `.` | Decrease/increase Network tempo (Network mode) or Pulse ring thickness (Pulse mode) |
 | `p` | Hide/show the live-control panel |
 | `h` / `?` | Show the control panel |

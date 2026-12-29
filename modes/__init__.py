@@ -6,17 +6,19 @@ and ``render(app)``. ``core.app.App`` looks modes up by name through
 editing the orchestrator.
 """
 
+from .braille import BrailleMode
 from .network import NetworkMode
 from .pulse import PulseMode
 from .rain import RainMode
 from .scanner import ScannerMode  # noqa: F401 — kept for reuse, not registered below (see modes/scanner.py)
 
 # 'm' cycles through these, in this order. Matches the pre-split behavior
-# exactly: rain -> pulse -> network -> rain...
-MODE_ORDER = ['rain', 'pulse', 'network']
+# exactly: rain -> pulse -> network -> braille -> rain...
+MODE_ORDER = ['rain', 'pulse', 'network', 'braille']
 
 MODE_CLASSES = {
     'rain': RainMode,
     'pulse': PulseMode,
     'network': NetworkMode,
+    'braille': BrailleMode,
 }

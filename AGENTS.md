@@ -29,6 +29,9 @@ Arquivos versionados:
     o piso de qualidade do fallback) e `theme_gradient_stops()`, que
     converte essas 8 cores por tema em pontos de controle RGB para o
     gradiente contínuo.
+  - `braille.py`: canvas de pontos braille (puro, testado em
+    `tests/test_braille.py`). `bloom.py`: brilho suave ao redor de caracteres
+    claros (puro, `tests/test_bloom.py`; só em true color, tecla `B`).
   - `screen.py`: o único lugar que escreve na tela de verdade. Mantém um
     buffer de frame e emite ANSI bruto (true color ou fallback 256,
     conforme `App.truecolor`) — ver "Motor de cor" abaixo para o porquê.
@@ -46,6 +49,8 @@ Arquivos versionados:
     caractere/brilho, `RainMode`.
   - `pulse.py`: anéis expansivos — `PulseMode`.
   - `network.py`: campo 3D de nós/links/estrelas — `NetworkMode`.
+  - `braille.py`: chuva desenhada com pontos braille (2x4 por célula, movimento
+    sub-célula) — `BrailleMode`; a tela de pontos vive em `core/braille.py`.
   - `scanner.py`: radar tático — `ScannerMode`, existe mas **não** está
     registrado no ciclo de modos (era código morto já antes do split modular;
     ver comentário no arquivo). Não o ative sem que isso seja uma decisão de
