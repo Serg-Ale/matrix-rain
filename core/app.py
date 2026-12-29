@@ -201,6 +201,8 @@ class App:
             context_row = ',/. net:{0:.1f}x{1}  M/T/R/F/P'.format(network_tempo, wall_hint)
         elif self.active_mode == 'pulse':
             context_row = ',/. thickness:{0:.1f}x{1}  M/T/R/F/P'.format(pulse_thickness, wall_hint)
+        elif self.active_mode == 'horizon':
+            context_row = ',/. hour  X dots  F follow  M/P{0}'.format(wall_hint)
         else:
             context_row = 'M mode T theme R rain F follow{0}'.format(wall_hint)
 
@@ -356,6 +358,10 @@ class App:
                     self.change_pulse_thickness(-0.1)
                 elif self.active_mode == 'pulse' and key == ord('.'):
                     self.change_pulse_thickness(0.1)
+                elif self.active_mode == 'horizon' and key in (ord(','), ord('.')):
+                    self.show_status(self.modes['horizon'].skip(1 if key == ord('.') else -1))
+                elif self.active_mode == 'horizon' and key in (ord('x'), ord('X')):
+                    self.show_status(self.modes['horizon'].toggle_solid())
                 elif key == ord('r') or key == ord('R'):
                     self.rainbow = not self.rainbow
                     if self.rainbow:
@@ -386,7 +392,7 @@ class App:
         self._refresh_follow()
         self.screen.clear()
         self.modes[self.active_mode].render(self)
-        if self.bloom and self.truecolor:
+        if self.bloom and self.truecolor and self.screen.layer is None:
             self.screen.apply_bloom()
         self._draw_control_panel()
 

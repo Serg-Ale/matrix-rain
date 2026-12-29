@@ -5,7 +5,8 @@
 Este é um aplicativo de terminal independente, em transição de "só chuva
 digital" para um visualizador de terminal multi-modo (nome definitivo ainda
 em aberto — ver issue #1). Usa a biblioteca padrão `curses`; não há servidor,
-interface web, gerenciador de pacotes nem dependências de terceiros ainda
+interface web nem gerenciador de pacotes, e as únicas dependências de
+terceiros são numpy e Pillow, opcionais, só para o modo Horizon
 (distribuição via `pip`/`pipx` é trabalho futuro — issue #7).
 
 Arquivos versionados:
@@ -32,6 +33,13 @@ Arquivos versionados:
   - `braille.py`: canvas de pontos braille (puro, testado em
     `tests/test_braille.py`). `bloom.py`: brilho suave ao redor de caracteres
     claros (puro, `tests/test_bloom.py`; só em true color, tecla `B`).
+  - `dots.py`: canvas de pontos em numpy (2x4 por célula, um material por
+    célula, dither de Bayer, octantes sólidos ou braille) e `Layer`, o frame
+    pronto que `Screen.set_layer()` recebe. `painter.py`: ANSI diferencial
+    para frames com `Layer`. `celestial.py`: os desenhos do Horizon (Pillow).
+    `daylight.py`: as horas, paletas e mistura em OKLab. Os quatro são puros
+    e exigem numpy (Pillow também, em `celestial.py`): **só o modo Horizon
+    pode importá-los**, e de forma opcional.
   - `screen.py`: o único lugar que escreve na tela de verdade. Mantém um
     buffer de frame e emite ANSI bruto (true color ou fallback 256,
     conforme `App.truecolor`) — ver "Motor de cor" abaixo para o porquê.
@@ -51,6 +59,11 @@ Arquivos versionados:
   - `network.py`: campo 3D de nós/links/estrelas — `NetworkMode`.
   - `braille.py`: chuva desenhada com pontos braille (2x4 por célula, movimento
     sub-célula) — `BrailleMode`; a tela de pontos vive em `core/braille.py`.
+  - `horizon.py`: sol e lua em gravura num dia lento — `HorizonMode`. Paleta
+    própria por hora; `F` usa o accent do desktop; `,`/`.` mudam a hora; `X`
+    alterna octantes e braille. Em telas altas (razão > `TALL`) o horizonte
+    cai na emenda dos monitores (`SEAM`). No wall as células perdem o fundo.
+    Sem numpy/Pillow, só mostra um aviso.
   - `scanner.py`: radar tático — `ScannerMode`, existe mas **não** está
     registrado no ciclo de modos (era código morto já antes do split modular;
     ver comentário no arquivo). Não o ative sem que isso seja uma decisão de
@@ -62,9 +75,11 @@ Arquivos versionados:
   interface de fatiar/reconstruir do `core/screen.py`. Nada que dependa de
   `curses` é testado automaticamente — ver "Como executar e validar".
 - `README.md`: documentação voltada a pessoas e exemplos de uso.
+- `docs/references/`: biblioteca de referências visuais (links; imagens só em
+  domínio público).
 - `assets/`: GIFs e capturas usados no README, gravados do app real
   (`rain.gif`, `pulse.gif`, `network.gif`, `wall-row.gif`, `wall-grid.gif`,
-  `themes.png`, `panel.png`, `wall-layout.png`). Refaça-os quando a
+  `horizon.png`, `themes.png`, `panel.png`, `wall-layout.png`). Refaça-os quando a
   aparência de um modo, do painel ou do wall mudar.
 
 Um modo nunca importa `curses` nem escreve na tela por conta própria — ele

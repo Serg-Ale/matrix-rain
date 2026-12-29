@@ -13,7 +13,7 @@ A beautiful terminal-based Matrix digital rain animation featuring authentic Jap
 - **Glowing Head Effect** - White leading character with 3-character bright glow trail
 - **11 Color Themes** - Classic and neon palettes, including Orange, Pink, Ice, and Violet (see the [gallery](#available-colors))
 - **Rainbow Mode** - Psychedelic cycling colors across columns
-- **4 Visualizer Modes** - Rain, Pulse, Network, and Braille, switchable live with `m`
+- **5 Visualizer Modes** - Rain, Pulse, Network, Braille, and Horizon, switchable live with `m`
 - **Bloom** - Soft glow around the bright rain heads in true color (toggle with `b`)
 - **True Color** - 24-bit gradients where the terminal supports it, with an automatic 256-color fallback
 - **Video Wall** - Several terminals on one machine become tiles of a single screen (see [Video wall](#video-wall))
@@ -102,7 +102,7 @@ matrix-rain -m network --rainbow -s 7 -d 8  # Fast dense rainbow network
 | Flag | Long Form | Description | Default |
 |------|-----------|-------------|---------|
 | `-c` | `--color` | Rain color theme | `green` |
-| `-m` | `--mode` | Starting visualizer (`rain`, `pulse`, `network`) | `rain` |
+| `-m` | `--mode` | Starting visualizer (`rain`, `pulse`, `network`, `braille`, `horizon`) | `rain` |
 | `-s` | `--speed` | Animation speed (1-10) | `5` |
 | `-d` | `--density` | Rain density (1-10) | `7` |
 | `-S` | `--screensaver` | Exit on any keypress | `off` |
@@ -231,13 +231,14 @@ Outside screensaver mode, adjust the animation without restarting it:
 | `A` / `←` / `[` | Decrease density (fewer streams) |
 | `t` | Cycle through color themes |
 | `r` | Toggle rainbow mode |
-| `f` | Follow the desktop accent (re-read from `~/.config/kdeglobals` when the theme changes); `f`, `t` or `r` again leaves it |
+| `f` | Follow the desktop accent (Omarchy's current theme, or `~/.config/kdeglobals`; re-read when the theme changes); `f`, `t` or `r` again leaves it |
 | `j` | Join / leave the video wall |
 | `l` | Layout mode (in the wall): arrows move this tile |
 | `<` `>` / `{` `}` | Wall seam gap: narrower / wider, horizontal / vertical |
-| `m` | Cycle visualizers: Rain, Pulse, Network, Braille |
+| `m` | Cycle visualizers: Rain, Pulse, Network, Braille, Horizon |
 | `b` | Toggle bloom glow (true color terminals only) |
-| `,` / `.` | Decrease/increase Network tempo (Network mode) or Pulse ring thickness (Pulse mode) |
+| `,` / `.` | Decrease/increase Network tempo (Network mode) or Pulse ring thickness (Pulse mode); previous/next hour (Horizon mode) |
+| `x` | Horizon mode: solid blocks or braille dots |
 | `p` | Hide/show the live-control panel |
 | `h` / `?` | Show the control panel |
 
@@ -258,6 +259,7 @@ Press `m` while running to cycle through the available hacker-style animations:
 | `RAIN` | The classic falling Katakana rain |
 | `PULSE` | Expanding ASCII energy rings from the screen centre |
 | `NETWORK` | A 3D point cloud with branches, packets, and complementary filled faces |
+| `HORIZON` | An engraved sun and moon living through night, dawn, day and dusk |
 
 **Rain** is the default (the animation at the top of this page).
 
@@ -274,7 +276,23 @@ complementary filled faces (shown here in violet):
   <img src="assets/network.gif" alt="Network: a 3D point cloud with links and traveling packets" width="640">
 </p>
 
-Your selected color theme, rainbow mode, speed, and density apply to every
+**Horizon** is a celestial engraving that lives a slow day. By day the sun is
+awake and golden while the moon sleeps; at night the moon opens its eyes and the
+sun is an ember:
+
+<p align="center">
+  <img src="assets/horizon.png" alt="Horizon: an engraved golden sun and a silver moon over swirling clouds" width="640">
+</p>
+
+Each hour has its own palette instead of the color theme; press `f` to draw it
+in your desktop's accent. `,` and `.` travel between hours. On a tall window
+(two stacked monitors) the sun takes the upper screen and the moon the lower.
+It needs numpy and Pillow (`pacman -S python-numpy python-pillow`, or your
+system's packages). It draws with solid Unicode 16 blocks on kitty, Ghostty and
+foot, and with braille elsewhere; `x` switches if your font handles them.
+On a video wall, dots are sent without the sky behind them.
+
+Your selected color theme, rainbow mode, speed, and density apply to every other
 visualizer. Density changes the number of rain streams, pulse rings, or network
 nodes depending on the active mode.
 
@@ -285,6 +303,7 @@ Network-only multiplier from `0.1x` through `1.0x`, in `0.1x` steps.
 ## Requirements
 
 - **Python 3.6+** (uses `curses`, `dataclasses`)
+- **numpy and Pillow**, only for the Horizon mode
 - **True color or 256-color terminal** (true color is detected from `COLORTERM`; everything falls back to the 256-color palette otherwise)
 - **UTF-8 support** for Japanese characters
 - **Monospace font with Japanese support** (e.g., Noto Sans Mono CJK, Hack Nerd Font, JetBrains Mono)

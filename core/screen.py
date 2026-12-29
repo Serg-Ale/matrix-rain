@@ -42,6 +42,8 @@ class Screen:
         self.width = width
         self._cells = self._blank_grid(height, width)
         self._bg = self._blank_grid(height, width)
+        self.layer = None       # a core.dots.Layer under the characters, this frame
+        self._painter = None    # writes frames that have one (see core/painter.py)
 
     @staticmethod
     def _blank_grid(height: int, width: int):
@@ -52,11 +54,19 @@ class Screen:
         self.width = width
         self._cells = self._blank_grid(height, width)
         self._bg = self._blank_grid(height, width)
+        self.layer = None
+        self._painter = None
 
     def clear(self):
         """Start a new frame. Every cell not re-set before flush() draws blank."""
         self._cells = self._blank_grid(self.height, self.width)
         self._bg = self._blank_grid(self.height, self.width)
+        self.layer = None
+
+    def set_layer(self, layer):
+        """Put a full-screen dot layer under this frame's characters. It
+        replaces the background fills."""
+        self.layer = layer
 
     def set_cell(self, y: int, x: int, char: str, rgb, bold: bool = False, reverse: bool = False):
         """Queue one foreground character cell. Out-of-bounds is a no-op —
@@ -97,6 +107,8 @@ class Screen:
         the same foreground-wins rule flush() applies. Parts of the
         rectangle outside the screen are skipped, and a full-width
         character on the rectangle's last column is dropped."""
+        if self.layer is not None:
+            self._flatten_layer()
         cells, bgs = [], []
         for y in range(max(0, -top), min(height, self.height - top)):
             for x in range(max(0, -left), min(width, self.width - left)):
@@ -114,6 +126,17 @@ class Screen:
                     bgs.append((y, x, bg))
         return cells, bgs
 
+    def _flatten_layer(self):
+        """Turn the dot layer into plain cells and fills, which is what the
+        video wall slices and sends. A dot cell loses its background there."""
+        layer, self.layer = self.layer, None
+        rows = zip(self._cells, self._bg, layer.codes.tolist(), layer.inks.tolist(), layer.backs.tolist())
+        for cells, bgs, codes, inks, backs in rows:
+            for x, (code, ink, back) in enumerate(zip(codes, inks, backs)):
+                bgs[x] = (back >> 16, back >> 8 & 255, back & 255)
+                if cells[x] is None and code != 32:
+                    cells[x] = (chr(code), (ink >> 16, ink >> 8 & 255, ink & 255), False, False)
+
     def load(self, cells, bgs):
         """Start a new frame from ``extract()``'s output — the receiving
         side of a rectangle shipped from another Screen. Anything outside
@@ -126,6 +149,14 @@ class Screen:
 
     def flush(self, truecolor: bool):
         """Write the whole frame to the terminal in one shot."""
+        if self.layer is not None:
+            from .painter import Painter
+            if self._painter is None or self._painter.truecolor != truecolor:
+                self._painter = Painter(self.height, self.width, truecolor)
+            sys.stdout.write(self._painter.frame(self.layer, self._cells))
+            sys.stdout.flush()
+            return
+        self._painter = None    # what it remembers of the terminal is stale now
         out = [_move(0, 0)]
         for y in range(self.height):
             out.append(_move(y, 0))

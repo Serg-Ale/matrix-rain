@@ -76,3 +76,15 @@ class ReadAccentTests(unittest.TestCase):
     def test_missing_file_is_none(self):
         from core import accent
         self.assertIsNone(accent.read_accent('/nonexistent/kdeglobals'))
+        self.assertIsNone(accent.read_accent('/nonexistent/colors.toml'))
+
+    def test_accent_read_from_omarchy_colors(self):
+        import os
+        import tempfile
+
+        from core import accent
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'colors.toml')
+            with open(path, 'w') as f:
+                f.write('background = "#000000"\naccent = "#7b534e"\n')
+            self.assertEqual(accent.read_accent(path), (0x7b, 0x53, 0x4e))
